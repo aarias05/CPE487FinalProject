@@ -1,0 +1,11 @@
+vivado/
+.Xil/
+*.jou
+*.log
+*.str
+*.backup.*
+sim/out/
+build/out/
+xsim.dir/
+*.wdb
+*.pb
