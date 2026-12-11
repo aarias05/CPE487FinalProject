@@ -2,6 +2,7 @@ module score_display (
     input  logic        clk,
     input  logic [23:0] score,
     input  logic [3:0]  wave_num,
+    input  logic [2:0]  lives,
 
     output logic [7:0]  anode,
     output logic [6:0]  seg
@@ -25,7 +26,7 @@ module score_display (
     always_comb begin
         blank = 1'b0;
         case (dig)
-            3'd7:    begin data4 = 4'd0; blank = 1'b1; end
+            3'd7:    data4 = {1'b0, lives};
             3'd6:    data4 = wave_num;
             3'd0:    data4 = score[3:0];
             default: begin
