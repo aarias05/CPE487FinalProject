@@ -14,6 +14,9 @@ module star_swarm (
     output logic        VGA_hsync,
     output logic        VGA_vsync,
 
+    output logic [7:0]  SEG7_anode,
+    output logic [6:0]  SEG7_seg,
+
     output logic [15:0] LED
 );
 
@@ -52,6 +55,7 @@ module star_swarm (
 
     logic [10:0] ship_x, ship_y, missile_x, missile_y;
     logic        missile_active, fire_pulse;
+    logic        missile_hit;
 
     player ply (
         .clk           (pxl_clk),
@@ -63,7 +67,7 @@ module star_swarm (
         .btn_u         (b_u),
         .btn_d         (b_d),
         .btn_fire      (b_c),
-        .missile_hit   (1'b0),
+        .missile_hit   (missile_hit),
         .ship_x        (ship_x),
         .ship_y        (ship_y),
         .missile_active(missile_active),
@@ -72,15 +76,71 @@ module star_swarm (
         .fire_pulse    (fire_pulse)
     );
 
+    logic [10:0] swarm_x, swarm_y, boom_x, boom_y;
+    logic [39:0] formation;
+    logic        boom_active, kill_pulse, wave_clear, new_wave;
+    logic [3:0]  boom_timer;
+    logic [11:0] kill_points;
+
+    alien_swarm aliens (
+        .clk           (pxl_clk),
+        .frame_tick    (frame_tick),
+        .new_wave      (new_wave),
+        .missile_active(missile_active),
+        .missile_x     (missile_x),
+        .missile_y     (missile_y),
+        .swarm_x       (swarm_x),
+        .swarm_y       (swarm_y),
+        .formation     (formation),
+        .boom_active   (boom_active),
+        .boom_x        (boom_x),
+        .boom_y        (boom_y),
+        .boom_timer    (boom_timer),
+        .missile_hit   (missile_hit),
+        .kill_pulse    (kill_pulse),
+        .kill_points   (kill_points),
+        .wave_clear    (wave_clear)
+    );
+
+    logic [23:0] score;
+    logic [3:0]  wave_num;
+
+    score_keeper keeper (
+        .clk        (pxl_clk),
+        .rst        (rst),
+        .frame_tick (frame_tick),
+        .kill_pulse (kill_pulse),
+        .kill_points(kill_points),
+        .wave_clear (wave_clear),
+        .score      (score),
+        .wave_num   (wave_num),
+        .new_wave   (new_wave)
+    );
+
+    score_display seg7 (
+        .clk     (pxl_clk),
+        .score   (score),
+        .wave_num(wave_num),
+        .anode   (SEG7_anode),
+        .seg     (SEG7_seg)
+    );
+
     renderer draw (
         .pixel_row     (pixel_row),
         .pixel_col     (pixel_col),
         .frame_cnt     (frame_cnt),
+        .swarm_x       (swarm_x),
+        .swarm_y       (swarm_y),
+        .formation     (formation),
         .missile_active(missile_active),
         .missile_x     (missile_x),
         .missile_y     (missile_y),
         .ship_x        (ship_x),
         .ship_y        (ship_y),
+        .boom_active   (boom_active),
+        .boom_x        (boom_x),
+        .boom_y        (boom_y),
+        .boom_timer    (boom_timer),
         .red           (r_in),
         .green         (g_in),
         .blue          (b_in)
