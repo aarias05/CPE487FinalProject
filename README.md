@@ -1,0 +1,174 @@
+# Star Swarm
+**CPE 487 Final Project**
+
+Amy Arias, Rakshita Singh, and Sankalp Khira
+
+We pledge our honor that we have abided by the Stevens Honor System.
+
+## Behavior Description
+Star Swarm is our own version of the 1979 arcade game Galaxian, written in SystemVerilog for the Digilent Nexys A7-100T FPGA board. The game shows up on a VGA monitor at 800×600, 60 Hz.
+
+You fly a rocket at the bottom of the screen. At the top there is a swarm of 40 ghosts (5 rows × 8 columns) that sways left and right. Every so often a ghost breaks out of the swarm and dives at your rocket, steering toward you and dropping bombs. If a diving ghost misses, it wraps around to the top of the screen and flies back to its spot. Shoot every ghost to clear the wave. You have 3 lives, and later waves send more divers, faster, and more often.
+
+The ghosts have eyes that follow you. While your missile is flying, the ghosts in the swarm watch the missile; otherwise they watch your rocket. Diving ghosts always stare at the rocket, and every ghost blinks about every 4 seconds.
+
+**[need to take this pictures and add them]** The full game: the whole swarm at the top, a ghost diving, a missile in the air, and the rocket at the bottom.
+
+### Game State Machine
+The game is run by a finite state machine in `game_fsm.sv` with 5 states:
+
+**[need to add]** Game state machine diagram.
+
+- **Start screen** (`S_ATTRACT`): shows `PRESS FIRE`. Pressing the center button starts a game with 3 lives, score 0 and wave 1.
+- **Playing** (`S_PLAYING`): the normal game. The rocket can move and shoot, and the ghosts can dive.
+- **Ship hit** (`S_DYING`): the rocket explodes. After a short delay, the game goes back to Playing if you have lives left, or to Game over if that was your last life.
+- **Wave clear** (`S_WAVE_CLEAR`): shows `WAVE CLEAR` when every ghost is gone. After a short delay, a new full swarm appears and the wave number goes up (up to wave 9).
+- **Game over** (`S_GAME_OVER`): shows `GAME OVER`. After a short wait, pressing the center button starts a new game.
+
+Pressing CPU RESET goes back to the start screen at any time.
+
+**[need to take these pictures and add them]** Start screen (`PRESS FIRE`), Wave clear screen (`WAVE CLEAR`), and Game over screen (`GAME OVER`).
+
+### Controls
+- `BTNL` / `BTNR` / `BTNU` / `BTND`: move the rocket left, right, up and down
+- `BTNC`: fire (only one missile on screen at a time); also starts a game
+- `CPU RESET`: back to the start screen
+- `SW0`: mute the sound
+
+### Points
+| Ghost | In the swarm | While diving |
+|---|---|---|
+| Gold (top row) | 60 | 150 |
+| Violet (2nd row) | 50 | 100 |
+| Green (rows 3–5) | 30 | 60 |
+
+A ghost that crashes into the rocket also dies, but you don't get points for it.
+
+## Required Hardware/Software
+- Digilent Nexys A7-100T FPGA board
+- Micro USB cable
+- VGA monitor and VGA cable (or a VGA-to-HDMI adapter)
+- Pmod I2S2 plugged into the top row of port JA, plus a speaker or headphones (optional, for sound)
+- AMD Vivado Design Suite
+
+**[need to take these pictures and add them]** Full setup: the board, the VGA cable to the monitor, and the Pmod I2S2 with the speaker plugged into port JA.
+
+## System Architecture
+**[need to add]** Block diagram showing how the main modules connect.
+
+The top-level module, `star_swarm.sv`, connects the board's inputs and outputs to the game. It also makes `frame_tick`, a one-clock pulse at the start of every video frame (60 times a second). All of the game logic only updates on `frame_tick`, so everything moves at a steady speed.
+
+- `clk_wiz_0.sv` turns the 100 MHz board clock into the 40 MHz pixel clock. The whole design runs on this one clock.
+- `btn_debounce.sv` cleans up each button so one press only counts once.
+- `player.sv` moves the rocket and fires the missile.
+- `alien_swarm.sv` handles the swarm moving side to side, diving, bombs, every collision check, and points.
+- `game_fsm.sv` is the state machine above. It keeps track of lives, the wave number, and the score in BCD.
+- `renderer.sv` decides the color of every pixel: stars, ghosts and their eyes, bombs, missile, rocket, explosions, spare rockets, and text. It uses `sprite_rom.sv` (16×12 pictures of the rocket, ghosts and explosion) and `font_rom.sv` (5×7 letters).
+- `vga_sync.sv` makes the VGA timing signals and tells the renderer which pixel is being drawn.
+- `score_display.sv` drives the 8-digit 7-segment display.
+- `sound_fx.sv` makes the sound effects and sends them to `dac_if.sv`, which shifts them out to the Pmod I2S2.
+
+**[need to take these pictures and add them]** (Optional) Demo video (1–2 minutes, with sound) uploaded to YouTube, with the link here.
+
+**How the swarm works:** each ghost sits in a 64×32-pixel cell, and the sprite is drawn at 2× size (32×24). Because the cell sizes are powers of two, the row and column of any pixel (or of the missile tip) are just bit-slices of `x - swarm_x` and `y - swarm_y`. This makes drawing and hit checking cheap, with no division and no loop over all 40 ghosts.
+
+**How diving works:** `alien_swarm.sv` has 3 diver slots. Every so often a random ghost still in the swarm takes a free slot. It hops up and out, then dives, steering toward the rocket every 4 frames until it passes it. While diving it can drop a bomb (up to 4 bombs on screen).
+
+## Setup and Run Instructions
+1. Download or clone this repository.
+2. Open Vivado and choose **Tools → Run Tcl Script…**, then pick `create_project.tcl`. This makes the project in a `vivado/` folder with all the source files, the constraints file, the Nexys A7-100T part, and `star_swarm` as the top module.
+3. Connect the board to the computer with the micro USB cable, connect the monitor to the VGA port, and (optional) plug the Pmod I2S2 into the top row of port JA.
+4. Click **Generate Bitstream**.
+5. Open **Hardware Manager → Open Target → Auto Connect → Program Device**.
+6. Press the center button to start playing!
+
+The `vivado/` folder is not saved in the repo (see `.gitignore`), so each person makes their own.
+
+## Inputs and Outputs
+These are the ports of the top-level module, `star_swarm.sv`:
+
+```systemverilog
+module star_swarm (
+    input  logic        clk_in,       // 100 MHz board clock
+    input  logic        cpu_resetn,   // CPU RESET button
+    input  logic        btnc, btnu, btnd, btnl, btnr,
+    input  logic        sw_mute,      // SW0
+    output logic [3:0]  VGA_red, VGA_green, VGA_blue,
+    output logic        VGA_hsync, VGA_vsync,
+    output logic [7:0]  SEG7_anode,
+    output logic [6:0]  SEG7_seg,
+    output logic [15:0] LED,
+    output logic        dac_MCLK, dac_LRCK, dac_SCLK, dac_SDIN
+);
+```
+
+**Inputs**
+- `clk_in`: the 100 MHz clock, turned into 40 MHz by `clk_wiz_0`
+- `btnl`, `btnr`, `btnu`, `btnd`: move the rocket
+- `btnc`: fire and start
+- `cpu_resetn`: reset to the start screen
+- `sw_mute` (SW0): mutes the sound
+
+**Outputs**
+- `VGA_red`, `VGA_green`, `VGA_blue`, `VGA_hsync`, `VGA_vsync`: the game picture
+- `SEG7_anode`, `SEG7_seg`: the 7-segment display, which shows `[lives][wave][score]`
+- `LED[15:11]`: light up while U, D, L, R or C is held
+- `LED[2:0]`: one LED for each life left
+- `dac_MCLK`, `dac_LRCK`, `dac_SCLK`, `dac_SDIN`: sound to the Pmod I2S2 (same wiring as Lab 5)
+
+**[need to take these pictures and add them]** Close-up of the board showing the 7-segment display (lives, wave, score) and the LEDs lit up.
+
+Compared to Lab 6, we **added** these inputs: `btnu`, `btnd`, `cpu_resetn` and `sw_mute`. We **added** these outputs: the 16 LEDs and the 4 Pmod I2S2 sound pins. For example, these lines were added to `star_swarm.xdc`:
+
+```tcl
+set_property -dict { PACKAGE_PIN M18 IOSTANDARD LVCMOS33 } [get_ports { btnu }];
+set_property -dict { PACKAGE_PIN P18 IOSTANDARD LVCMOS33 } [get_ports { btnd }];
+set_property -dict { PACKAGE_PIN J15 IOSTANDARD LVCMOS33 } [get_ports { sw_mute }];
+set_property -dict { PACKAGE_PIN H17 IOSTANDARD LVCMOS33 } [get_ports { LED[0] }];
+set_property -dict { PACKAGE_PIN C17 IOSTANDARD LVCMOS33 } [get_ports { dac_MCLK }];
+```
+
+## Modifications
+This project was built from two of the course labs:
+
+- **Lab 6 (Pong):** we used `vga_sync`, `clk_wiz_0` and `clk_wiz_0_clk_wiz` (40 MHz pixel clock, 800×600 timing) and the idea of the top-level file.
+- **Lab 5 (DAC Siren):** we used `dac_if` (sends samples to the Pmod I2S2) and the timing and triangle wave idea for our sounds. Our `score_display.sv` is based on the Lab 5/6 `leddec16` 7-segment driver, extended to 8 digits.
+
+Everything else is new:
+- The ghost swarm, its side-to-side movement, and the eyes that follow you
+- Diving ghosts that steer toward you, and bombs
+- All collision checks (missile vs. ghost, bomb vs. rocket, ghost vs. rocket)
+- The 5-state game FSM with lives, waves and harder levels
+- A BCD score with different points for each ghost type
+- The 16×12 sprites, the 5×7 font and on-screen messages
+- The scrolling, twinkling starfield
+- Sound effects: laser "pew", ghost explosion, diving whistle and rocket explosion rumble
+- Rocket movement in 4 directions (Pong's bat only moved left and right)
+
+## Development Process and Challenges
+
+### Team Contributions
+**Sankalp Khira:** project setup, the top-level file, everything you see on the screen (`renderer`, `sprite_rom`, `font_rom`, starfield, text messages), the VGA and clock files from Lab 6, and the constraints file.
+
+**Amy Arias:** button debouncing, rocket movement and missile (`player`), the game state machine with lives, waves and score (`game_fsm`), and the 7-segment display (`score_display`).
+
+**Rakshita Singh:** the ghost swarm (`alien_swarm`): sway, missile hits, diving, bombs and points, plus the sound effects (`sound_fx`) and the Lab 5 DAC interface (`dac_if`).
+
+### Timeline
+[need to add]
+
+### Challenges
+**Experimenting with detailed graphics.** 
+
+**Trying to match the effects and sounds.** 
+## Bugs and Future Improvements
+[need to add bugs]
+
+Ideas for later:
+- A high score that stays after the game ends
+- Ghosts that dive in groups, like the original Galaxian
+- Different levels
+- Improve start screen
+
+## AI Assistance
+[need to add]
