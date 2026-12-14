@@ -12,6 +12,8 @@ You fly a rocket at the bottom of the screen. At the top there is a swarm of 40 
 
 The ghosts have eyes that follow you. While your missile is flying, the ghosts in the swarm watch the missile; otherwise, they watch your rocket. Diving ghosts always stare at the rocket, and every ghost blinks about every 4 seconds.
 
+**Attachments needed:** a VGA monitor and VGA cable to show the game, and a Pmod I2S2 module with a speaker or headphones for sound (optional).
+
 **[need to take these pictures and add them]** The full game: the whole swarm at the top, a ghost diving, a missile in the air, and the rocket at the bottom.
 
 ### Game State Machine
@@ -82,7 +84,7 @@ The top-level module, `star_swarm.sv`, connects the board's inputs and outputs t
 5. Open **Hardware Manager → Open Target → Auto Connect → Program Device**.
 6. Press the center button to start playing!
 
-The `vivado/` folder is not saved in the repo (see `.gitignore`), so each person makes their own.
+When you run the script, Vivado creates a `vivado/` folder with all the project files. We didn't upload it because it's very large, and anyone can make it again by running `create_project.tcl`.
 
 ## Inputs and Outputs
 These are the ports of the top-level module, `star_swarm.sv`:
