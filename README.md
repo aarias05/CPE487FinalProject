@@ -8,11 +8,11 @@ We pledge our honor that we have abided by the Stevens Honor System.
 ## Behavior Description
 Star Swarm is our own version of the 1979 arcade game Galaxian, written in SystemVerilog for the Digilent Nexys A7-100T FPGA board. The game shows up on a VGA monitor at 800×600, 60 Hz.
 
-You fly a rocket at the bottom of the screen. At the top there is a swarm of 40 ghosts (5 rows × 8 columns) that sways left and right. Every so often a ghost breaks out of the swarm and dives at your rocket, steering toward you and dropping bombs. If a diving ghost misses, it wraps around to the top of the screen and flies back to its spot. Shoot every ghost to clear the wave. You have 3 lives, and later waves send more divers, faster, and more often.
+You fly a rocket at the bottom of the screen. At the top there is a swarm of 40 ghosts (5 rows × 8 columns) that sways left and right. Every so often, a ghost breaks out of the swarm and dives at your rocket, steering toward you and dropping bombs. If a diving ghost misses, it wraps around to the top of the screen and flies back to its spot. Shoot every ghost to clear the wave. You have 3 lives, and later waves send more divers, faster, and more often.
 
-The ghosts have eyes that follow you. While your missile is flying, the ghosts in the swarm watch the missile; otherwise they watch your rocket. Diving ghosts always stare at the rocket, and every ghost blinks about every 4 seconds.
+The ghosts have eyes that follow you. While your missile is flying, the ghosts in the swarm watch the missile; otherwise, they watch your rocket. Diving ghosts always stare at the rocket, and every ghost blinks about every 4 seconds.
 
-**[need to take this pictures and add them]** The full game: the whole swarm at the top, a ghost diving, a missile in the air, and the rocket at the bottom.
+**[need to take these pictures and add them]** The full game: the whole swarm at the top, a ghost diving, a missile in the air, and the rocket at the bottom.
 
 ### Game State Machine
 The game is run by a finite state machine in `game_fsm.sv` with 5 states:
@@ -30,7 +30,7 @@ Pressing CPU RESET goes back to the start screen at any time.
 **[need to take these pictures and add them]** Start screen (`PRESS FIRE`), Wave clear screen (`WAVE CLEAR`), and Game over screen (`GAME OVER`).
 
 ### Controls
-- `BTNL` / `BTNR` / `BTNU` / `BTND`: move the rocket left, right, up and down
+- `BTNL` / `BTNR` / `BTNU` / `BTND`: move the rocket left, right, up, and down
 - `BTNC`: fire (only one missile on screen at a time); also starts a game
 - `CPU RESET`: back to the start screen
 - `SW0`: mute the sound
@@ -56,14 +56,14 @@ A ghost that crashes into the rocket also dies, but you don't get points for it.
 ## System Architecture
 **[need to add]** Block diagram showing how the main modules connect.
 
-The top-level module, `star_swarm.sv`, connects the board's inputs and outputs to the game. It also makes `frame_tick`, a one-clock pulse at the start of every video frame (60 times a second). All of the game logic only updates on `frame_tick`, so everything moves at a steady speed.
+The top-level module, `star_swarm.sv`, connects the board's inputs and outputs to the game. It also generates `frame_tick`, a one-clock pulse at the start of every video frame (60 times a second). All of the game logic only updates on `frame_tick`, so everything moves at a steady speed.
 
 - `clk_wiz_0.sv` turns the 100 MHz board clock into the 40 MHz pixel clock. The whole design runs on this one clock.
 - `btn_debounce.sv` cleans up each button so one press only counts once.
 - `player.sv` moves the rocket and fires the missile.
 - `alien_swarm.sv` handles the swarm moving side to side, diving, bombs, every collision check, and points.
 - `game_fsm.sv` is the state machine above. It keeps track of lives, the wave number, and the score in BCD.
-- `renderer.sv` decides the color of every pixel: stars, ghosts and their eyes, bombs, missile, rocket, explosions, spare rockets, and text. It uses `sprite_rom.sv` (16×12 pictures of the rocket, ghosts and explosion) and `font_rom.sv` (5×7 letters).
+- `renderer.sv` decides the color of every pixel: stars, ghosts and their eyes, bombs, missile, rocket, explosions, spare rockets, and text. It uses `sprite_rom.sv` (16×12 pictures of the rocket, ghosts, and explosion) and `font_rom.sv` (5×7 letters).
 - `vga_sync.sv` makes the VGA timing signals and tells the renderer which pixel is being drawn.
 - `score_display.sv` drives the 8-digit 7-segment display.
 - `sound_fx.sv` makes the sound effects and sends them to `dac_if.sv`, which shifts them out to the Pmod I2S2.
@@ -72,7 +72,7 @@ The top-level module, `star_swarm.sv`, connects the board's inputs and outputs t
 
 **How the swarm works:** each ghost sits in a 64×32-pixel cell, and the sprite is drawn at 2× size (32×24). Because the cell sizes are powers of two, the row and column of any pixel (or of the missile tip) are just bit-slices of `x - swarm_x` and `y - swarm_y`. This makes drawing and hit checking cheap, with no division and no loop over all 40 ghosts.
 
-**How diving works:** `alien_swarm.sv` has 3 diver slots. Every so often a random ghost still in the swarm takes a free slot. It hops up and out, then dives, steering toward the rocket every 4 frames until it passes it. While diving it can drop a bomb (up to 4 bombs on screen).
+**How diving works:** `alien_swarm.sv` has 3 diver slots. Every so often, a random ghost still in the swarm takes a free slot. It hops up and out, then dives, steering toward the rocket every 4 frames until it passes it. While diving it can drop a bomb (up to 4 bombs on screen).
 
 ## Setup and Run Instructions
 1. Download or clone this repository.
@@ -155,14 +155,25 @@ Everything else is new:
 **Rakshita Singh:** the ghost swarm (`alien_swarm`): sway, missile hits, diving, bombs and points, plus the sound effects (`sound_fx`) and the Lab 5 DAC interface (`dac_if`).
 
 ### Timeline
-[need to add]
+- **Week 1 (November 16–22):** Chose to make Galaxian, made the GitHub repo, and split the work into three parts: the screen, the player and game rules, and the ghosts.
+- **Week 2 (November 30–December 6):** Set up the project and added the first layer: the scrolling starfield and a rocket we could move with the buttons.
+- **Week 3 (December 7–13):**
+  - Drew the ghosts with moving eyes, two animation frames, and an explosion.
+  - Added the 7-segment display.
+  - Made the swarm sway side to side and added missile hits, points, and the score.
+  - Added diving ghosts and bombs.
+  - Added the game state machine with lives, waves, and the start, wave clear, and game over screens.
+  - Added the sound effects using the DAC interface from Lab 5.
+  - Tested the full game on the board and cleaned up the code.
 
 ### Challenges
-**Experimenting with detailed graphics.** 
+**Experimenting with detailed graphics.** Getting the ghosts and explosions to look the way we wanted took a lot of trial and error. We kept tweaking the pictures and colors until they looked right on the screen.
+**Trying to match the effects and sounds.** It was hard to get the sounds to feel like an arcade game and play at the right time. We kept adjusting each one until it matched what was happening in the game.
 
-**Trying to match the effects and sounds.** 
 ## Bugs and Future Improvements
-[need to add bugs]
+- Sometimes several sounds play at the same time
+- Pressing fire while a missile is still on the screen doesn't work.
+- The score is only 24 bits (6 digits), so it starts over at 0 after 999,999.
 
 Ideas for later:
 - A high score that stays after the game ends
@@ -171,4 +182,4 @@ Ideas for later:
 - Improve start screen
 
 ## AI Assistance
-[need to add]
+We used Claude to help plan how to split the work, find example projects, troubleshoot problems, convert from VHDL to SystemVerilog, and help implement some features.
