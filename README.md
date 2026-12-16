@@ -14,12 +14,19 @@ The ghosts have eyes that follow you. While your missile is flying, the ghosts i
 
 **Attachments needed:** a VGA monitor and VGA cable to show the game, and a Pmod I2S2 module with a speaker or headphones for sound (optional).
 
-**[need to take these pictures and add them]** The full game: the whole swarm at the top, a ghost diving, a missile in the air, and the rocket at the bottom.
+<p align="center">
+    <img width="600" alt="Full Game" src="https://github.com/user-attachments/assets/70d5f235-82e8-49ef-8dcf-fddb2bfb5ff7" /><br>
+    <b>Figure 1. </b>The game running: a ghost exploding, one diving, a missile in the air, and the rocket at the bottom.
+</p>
 
 ### Game State Machine
 The game is run by a finite state machine in `game_fsm.sv` with 5 states:
 
-**[need to add]** Game state machine diagram.
+<p align="center">
+<img width="600" alt="GameStateMachine" src="https://github.com/user-attachments/assets/a41f00a5-03ab-40cc-93fe-17f103395028" /><br>
+    <b>Figure 2. </b>Game state machine.
+</p>
+
 
 - **Start screen** (`S_ATTRACT`): shows `PRESS FIRE`. Pressing the center button starts a game with 3 lives, score 0 and wave 1.
 - **Playing** (`S_PLAYING`): the normal game. The rocket can move and shoot, and the ghosts can dive.
@@ -29,7 +36,16 @@ The game is run by a finite state machine in `game_fsm.sv` with 5 states:
 
 Pressing CPU RESET goes back to the start screen at any time.
 
-**[need to take these pictures and add them]** Start screen (`PRESS FIRE`), Wave clear screen (`WAVE CLEAR`), and Game over screen (`GAME OVER`).
+<p align="center">
+    <img width="600" alt="StartScreen" src="https://github.com/user-attachments/assets/d8394ab1-26cb-4500-923d-0a7d8eff1671" /><br>
+    <b>Figure 3a. </b>The start screen. "PRESS FIRE" blinks until you press the center button to start.
+</p>
+
+<p align="center">
+    <img width="600" alt="GameOver" src="https://github.com/user-attachments/assets/5fef8c10-58de-43b9-957d-c496b8325573" /><br>
+    <b>Figure 3b. </b>The game over screen, shown after you lose all 3 lives.
+</p>
+
 
 ### Controls
 - `BTNL` / `BTNR` / `BTNU` / `BTND`: move the rocket left, right, up, and down
@@ -53,10 +69,19 @@ A ghost that crashes into the rocket also dies, but you don't get points for it.
 - Pmod I2S2 plugged into the top row of port JA, plus a speaker or headphones (optional, for sound)
 - AMD Vivado Design Suite
 
-**[need to take these pictures and add them]** Full setup: the board, the VGA cable to the monitor, and the Pmod I2S2 with the speaker plugged into port JA.
+<p align="center">
+    <img width="600" alt="FullSetup" src="https://github.com/user-attachments/assets/6e020e86-442a-4e77-8838-81e7f3e1b114" /><br>
+    <b>Figure 4. </b>Full setup: Nexys A7, VGA monitor, and the Pmod I2S2.
+</p>
+
 
 ## System Architecture
-**[need to add]** Block diagram showing how the main modules connect.
+
+<p align="center">
+    <img width="600" alt="MainModules" src="https://github.com/user-attachments/assets/6761f2a3-ef1f-419f-acb3-b01dc6704255" /><br>
+    <b>Figure 5. </b>How the main modules connect.
+</p>
+
 
 The top-level module, `star_swarm.sv`, connects the board's inputs and outputs to the game. It also generates `frame_tick`, a one-clock pulse at the start of every video frame (60 times a second). All of the game logic only updates on `frame_tick`, so everything moves at a steady speed.
 
@@ -70,7 +95,12 @@ The top-level module, `star_swarm.sv`, connects the board's inputs and outputs t
 - `score_display.sv` drives the 8-digit 7-segment display.
 - `sound_fx.sv` makes the sound effects and sends them to `dac_if.sv`, which shifts them out to the Pmod I2S2.
 
-**[need to take these pictures and add them]** (Optional) Demo video (1–2 minutes, with sound) uploaded to YouTube, with the link here.
+
+https://github.com/user-attachments/assets/0a46a175-37ba-44c9-89cf-61cfb3ad629f
+
+<p align="center">
+    <b>Video 1. </b>A short clip of the game being played.
+</p>
 
 **How the swarm works:** each ghost sits in a 64×32-pixel cell, and the sprite is drawn at 2× size (32×24). Because the cell sizes are powers of two, the row and column of any pixel (or of the missile tip) are just bit-slices of `x - swarm_x` and `y - swarm_y`. This makes drawing and hit checking cheap, with no division and no loop over all 40 ghosts.
 
@@ -118,7 +148,12 @@ module star_swarm (
 - `LED[2:0]`: one LED for each life left
 - `dac_MCLK`, `dac_LRCK`, `dac_SCLK`, `dac_SDIN`: sound to the Pmod I2S2 (same wiring as Lab 5)
 
-**[need to take these pictures and add them]** Close-up of the board showing the 7-segment display (lives, wave, score) and the LEDs lit up.
+
+<p align="center">
+    <img width="600" alt="board" src="https://github.com/user-attachments/assets/78fce42a-a8f9-474f-a0e7-1a37d080313b" /><br>
+    <b>Figure 6. </b>The 7-segment display after a game over: lives 0, wave 1, score 300.
+</p>
+
 
 Compared to Lab 6, we **added** these inputs: `btnu`, `btnd`, `cpu_resetn` and `sw_mute`. We **added** these outputs: the 16 LEDs and the 4 Pmod I2S2 sound pins. For example, these lines were added to `star_swarm.xdc`:
 
