@@ -117,7 +117,7 @@ https://github.com/user-attachments/assets/0a46a175-37ba-44c9-89cf-61cfb3ad629f
 When you run the script, Vivado creates a `vivado/` folder with all the project files. We didn't upload it because it's very large, and anyone can make it again by running `create_project.tcl`.
 
 ## Inputs and Outputs
-These are the ports of the top-level module, `star_swarm.sv`:
+The top-level module, star_swarm.sv, connects the physical board inputs and outputs to the internal game modules.
 
 ```systemverilog
 module star_swarm (
@@ -135,25 +135,28 @@ module star_swarm (
 ```
 
 **Inputs**
-- `clk_in`: the 100 MHz clock, turned into 40 MHz by `clk_wiz_0`
-- `btnl`, `btnr`, `btnu`, `btnd`: move the rocket
-- `btnc`: fire and start
-- `cpu_resetn`: reset to the start screen
-- `sw_mute` (SW0): mutes the sound
+* `clk_in` - Receives the 100 MHz clock from the Nexys A7 board. This clock is passed through the clk_wiz_0 clock wizard to generate the 40 MHz clock used for the VGA display and game logic.
+* btnu, btnd, btnl, btnr - The four directional buttons control the player's rocket. BTNU and BTND move the rocket up and down, while BTNL and BTNR move it left and right.
+* btnc - The center button is used to fire missiles during gameplay. It also starts the game from the initial start screen.
+* `cpu_resetn` - The CPU RESET button resets the game and returns it to the initial start screen. This is an active-low reset input.
+* `sw_mute` (SW0): Controls the game's audio. Turning this switch on mutes the sound effects, while turning it off allows them to play.
 
 **Outputs**
-- `VGA_red`, `VGA_green`, `VGA_blue`, `VGA_hsync`, `VGA_vsync`: the game picture
-- `SEG7_anode`, `SEG7_seg`: the 7-segment display, which shows `[lives][wave][score]`
-- `LED[15:11]`: light up while U, D, L, R or C is held
-- `LED[2:0]`: one LED for each life left
-- `dac_MCLK`, `dac_LRCK`, `dac_SCLK`, `dac_SDIN`: sound to the Pmod I2S2 (same wiring as Lab 5)
-
+* VGA display (`VGA_red`, `VGA_green`, `VGA_blue`, `VGA_hsync`, `VGA_vsync`) - These signals generate the game's graphics on an external monitor. The three 4-bit color outputs determine the red, green, and blue intensity of each pixel, while the horizontal and vertical synchronization signals control the display timing. The game uses an 800 × 600 resolution at approximately 60 Hz.
+* Seven-segment display (`SEG7_anode`, `SEG7_seg`) - The eight-digit seven-segment display presents the player's remaining lives, current wave, and score. The display driver controls which digit is active through SEG7_anode and which segments illuminate through `SEG7_seg`.
+* LEDs (LED[15:0]) - The board LEDs provide additional game feedback. LEDs 15–11 indicate when the corresponding directional or center button is being pressed (U, D, L, R, and C). LEDs 2–0 represent the player's remaining lives, with one LED illuminated for each remaining life.
+* Pmod I2S2 audio (`dac_MCLK`, `dac_LRCK`, `dac_SCLK`, `dac_SDIN`) - These four signals transmit the generated sound effects to the Pmod I2S2 audio module. MCLK provides the master clock, LRCK controls the audio sample timing, SCLK provides the serial clock, and SDIN carries the digital audio data. The audio interface uses the same general connection and timing approach as Lab 5.
 
 <p align="center">
     <img width="600" alt="board" src="https://github.com/user-attachments/assets/78fce42a-a8f9-474f-a0e7-1a37d080313b" /><br>
     <b>Figure 6. </b>The 7-segment display after a game over: lives 0, wave 1, score 300.
 </p>
 
+*Port and Constraint Modifications*
+
+Our project was initially based on concepts and components from Lab 5 (Siren) and Lab 6 (Pong). We modified and expanded the top level module ports to support the additional controls and features required by Star Swarm. Compared with the Lab 6 VGA setup, we added the btnu, btnd, cpu_resetn, and sw_mute inputs. We also added the 16-bit LED output and four Pmod I2S2 audio outputs to provide button feedback, display remaining lives, and generate the sound effects.
+
+In addition to modifying star_swarm.sv, we updated star_swarm.xdc, the constraints file that connects the logical input and output ports in the SystemVerilog design to the physical pins on the Nexys A7 board. 
 
 Compared to Lab 6, we **added** these inputs: `btnu`, `btnd`, `cpu_resetn` and `sw_mute`. We **added** these outputs: the 16 LEDs and the 4 Pmod I2S2 sound pins. For example, these lines were added to `star_swarm.xdc`:
 
