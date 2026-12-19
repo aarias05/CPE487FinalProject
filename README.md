@@ -165,22 +165,14 @@ set_property -dict { PACKAGE_PIN H17 IOSTANDARD LVCMOS33 } [get_ports { LED[0] }
 set_property -dict { PACKAGE_PIN C17 IOSTANDARD LVCMOS33 } [get_ports { dac_MCLK }];
 ```
 
-## Modifications
-This project was built from two of the course labs:
+## Modifications to Existing Lab Code
+Our project was developed primarily using original code written by our group. We did not incorporate any complete game implementations or external code from third party online sources. Instead, we used selected components from Lab 5 (Siren) and Lab 6 (Pong), as a foundation.
+The components we reused or adapted included:
+Lab 6 – Pong: We incorporated the clock wizard and vga_sync.sv to establish VGA timing and generate the pixel coordinates required for the display. We retained the original VGA synchronization functionality but developed an entirely new rendering system to display the game's graphics and moving objects.
+Lab 5 – Siren: We included the audio timing approach and dac_if.sv to communicate with the Pmod I2S2 audio module. We used these components for developing our own sound effects rather than retaining the original siren functionality.
+Seven-Segment Display: We used the seven-segment display driver concept from Labs 5 and 6 and extended it through score_display.sv to display the player's remaining lives, current wave, and six-digit score across all eight digits.
 
-- **Lab 6 (Pong):** we used `vga_sync`, `clk_wiz_0` and `clk_wiz_0_clk_wiz` (40 MHz pixel clock, 800×600 timing) and the idea of the top-level file.
-- **Lab 5 (DAC Siren):** we used `dac_if` (sends samples to the Pmod I2S2) and the timing and triangle wave idea for our sounds. Our `score_display.sv` is based on the Lab 5/6 `leddec16` 7-segment driver, extended to 8 digits.
-
-Everything else is new:
-- The ghost swarm, its side-to-side movement, and the eyes that follow you
-- Diving ghosts that steer toward you, and bombs
-- All collision checks (missile vs. ghost, bomb vs. rocket, ghost vs. rocket)
-- The 5-state game FSM with lives, waves and harder levels
-- A BCD score with different points for each ghost type
-- The 16×12 sprites, the 5×7 font and on-screen messages
-- The scrolling, twinkling starfield
-- Sound effects: laser "pew", ghost explosion, diving whistle and rocket explosion rumble
-- Rocket movement in 4 directions (Pong's bat only moved left and right)
+## Original Code Development
 
 ### Sprites
 
