@@ -15,7 +15,7 @@ The ghosts have eyes that follow you. While your missile is flying, the ghosts i
 **Attachments needed:** a VGA monitor and VGA cable to show the game, and a Pmod I2S2 module with a speaker or headphones for sound (optional).
 
 <p align="center">
-    <img width="600" alt="Full Game" src="https://github.com/user-attachments/assets/70d5f235-82e8-49ef-8dcf-fddb2bfb5ff7" /><br>
+    <img width="600" alt="Full Game" src="https://github.com/user-attachments/assets/e759369e-1a6a-4e9d-b312-cc647c63765f" /><br>
     <b>Figure 1. </b>The game running: a ghost exploding, one diving, a missile in the air, and the rocket at the bottom.
 </p>
 
