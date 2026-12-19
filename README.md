@@ -37,12 +37,12 @@ The game is run by a finite state machine in `game_fsm.sv` with 5 states:
 Pressing CPU RESET goes back to the start screen at any time.
 
 <p align="center">
-    <img width="600" alt="StartScreen" src="https://github.com/user-attachments/assets/d8394ab1-26cb-4500-923d-0a7d8eff1671" /><br>
+    <img width="600" alt="StartScreen" src="https://github.com/user-attachments/assets/56e33f68-70fc-4905-94b8-112a95dd829d" /><br>
     <b>Figure 3a. </b>The start screen. "PRESS FIRE" blinks until you press the center button to start.
 </p>
 
 <p align="center">
-    <img width="600" alt="GameOver" src="https://github.com/user-attachments/assets/5fef8c10-58de-43b9-957d-c496b8325573" /><br>
+    <img width="600" alt="GameOver" src="https://github.com/user-attachments/assets/66d7fa0c-eee1-46c8-8b93-5ab7e76b016c" /><br>
     <b>Figure 3b. </b>The game over screen, shown after you lose all 3 lives.
 </p>
 
