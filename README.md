@@ -182,30 +182,60 @@ Everything else is new:
 - Sound effects: laser "pew", ghost explosion, diving whistle and rocket explosion rumble
 - Rocket movement in 4 directions (Pong's bat only moved left and right)
 
-## Development Process and Challenges
+## Individual Contributions
 
-### Team Contributions
-**Sankalp Khira:** project setup, the top-level file, everything you see on the screen (`renderer`, `sprite_rom`, `font_rom`, starfield, text messages), the VGA and clock files from Lab 6, and the constraints file.
+**Sankalp Khira - Graphics and System Architecture**
 
-**Amy Arias:** button debouncing, rocket movement and missile (`player`), the game state machine with lives, waves and score (`game_fsm`), and the 7-segment display (`score_display`).
+- Developed the top-level module. It manages board inputs and outputs, and generates the frame_tick signal (star_swarm.sv).
+- Developed the rendering logic responsible for determining the color of each pixel displayed on the VGA monitor (renderer.sv).
+- Created the sprite lookup table containing bitmap images for the spaceship, animated ghosts, and explosions (sprite_rom.sv).
+- Developed the character lookup table used to display messages such as "PRESS FIRE," "WAVE CLEAR," and "GAME OVER” (font_rom.sv).
+- Configured the Nexys A7 board's pin assignments and created a Tcl script to automate Vivado project setup. Also incorporated the clock wizard and vga_sync.sv from Lab 6 (star_swarm.xdc and create_project.tcl).
 
-**Rakshita Singh:** the ghost swarm (`alien_swarm`): sway, missile hits, diving, bombs and points, plus the sound effects (`sound_fx`) and the Lab 5 DAC interface (`dac_if`).
+**Amy - Player Controls and Game Management**
 
-### Timeline
-- **Week 1 (November 16–22):** Chose to make Galaxian, made the GitHub repo, and split the work into three parts: the screen, the player and game rules, and the ghosts.
-- **Week 2 (November 30–December 6):** Set up the project and added the first layer: the scrolling starfield and a rocket we could move with the buttons.
-- **Week 3 (December 7–13):**
-  - Drew the ghosts with moving eyes, two animation frames, and an explosion.
-  - Added the 7-segment display.
-  - Made the swarm sway side to side and added missile hits, points, and the score.
-  - Added diving ghosts and bombs.
-  - Added the game state machine with lives, waves, and the start, wave clear, and game over screens.
-  - Added the sound effects using the DAC interface from Lab 5.
-  - Tested the full game on the board and cleaned up the code.
+- Developed the button debouncing logic to prevent button pressing from registering as multiple inputs (btn_debounce.sv).
+- Developed the spaceship movement and missile firing functionality, including movement restrictions and missile positioning (player.sv).
+- Developed the five-state finite state machine responsible for managing player lives, scoring, wave progression, and game over screen conditions (game_fsm.sv). Includes 5 states (Start screen ( S_ATTRACT ), Playing, Ship hit ( S_DYING ), Wave clear, Game over). Start → Playing on the centre button (3 lives, score 0, wave 1). A hit → Ship hit for 120 frames (2s long, the explosion shows for the first 48), then back to Playing with one fewer life, or Game over at the last life. All ghosts gone → Wave clear for 150 frames (2.5 s), then the next wave, up to 9. In Game over the button is ignored for 60 frames (1 s) so a held fire button doesn't restart by accident. It pulses new_wave (rebuild the swarm) and respawn (re-centre the rocket), and outputs a message for the text.
+- Extended the seven-segment display to 8 digits to show the player's lives (digit 7), current wave (digit 6), and score (digits 5 to 0) (score_display.sv).
 
-### Challenges
-**Experimenting with detailed graphics.** Getting the ghosts and explosions to look the way we wanted took a lot of trial and error. We kept tweaking the pictures and colors until they looked right on the screen.
-**Trying to match the effects and sounds.** It was hard to get the sounds to feel like an arcade game and play at the right time. We kept adjusting each one until it matched what was happening in the game.
+**Rakshita - Enemy Behavior, Collision Detection, and Sound**
+
+- alien_swarm.sv: Developed the main enemy-control module responsible for managing all 40 ghosts, horizontal formation movement, randomly selected diving enemies, bomb generation, collision detection, and scoring events.
+- sound_fx.sv: Developed the sound-effects module responsible for generating and mixing the game's audio, including missile firing, ghost explosions, diving enemies, and spaceship explosions.
+- The dac_if.sv module from Lab 5 was incorporated to transmit the generated audio samples to the Pmod I2S2.
+
+## Timeline
+
+**Week 1 (November 16–22)**
+
+During this time, we decided on what game we were going to recreate in Vivado and made the initial GitHub repository where each of us could start making contributions. We then divided the project into three sections, including the VGA display and graphics, the player controls and game mechanics, and the ghost enemies and their behavior. This gave each team member a clear starting point while allowing us to integrate our work as the project progressed.
+
+**Week 2 (November 30–December 6)**
+
+We set up the Vivado project and began implementing the first layer of the game. This included configuring the clock and VGA display and creating a scrolling starfield background. We also developed the player's rocket sprite and implemented button controls so the player could move the rocket around the screen. By the end of the week, we had established the basic visual environment and confirmed that the player could move in it using the Nexys A7 board.
+
+**Week 3 (December 7–13)**
+
+We focused on completing the main gameplay features and combining everyone's work into a functioning game. We created the ghost sprites with two animation frames for their moving eyes and arms and the animation for the explosion. We then implemented the side-to-side movement of the ghost formation and missile collisions. Additional gameplay mechanics included diving ghosts and falling bombs. Here, we created a state machine to manage player lives, wave progression, and screen transitions (start, wave clear, and game over). We also added the seven-segment display to show the current score, lives remaining, and current wave, along with sound effects through the DAC interface adapted from Lab 5. The sound and scoring system were simultaneously worked on so that they worked in sync with in game events. Finally, we integrated the different modules and tested the complete game on the Nexys A7 board so that we could know where to make final adjustments to the code.
+
+## Difficulties Encountered
+
+**Synchronizing the Entire Game**
+
+One of our main challenges was ensuring that the player movement and collision detection operated at consistent speeds. We addressed this by implementing a single 40 MHz clock and introducing frame_tick, which allows the game logic to update once per frame while maintaining consistent movement.
+
+**Implementing Accurate Collision Detection**
+
+Another challenge was determining when different objects (player missiles, enemy bombs, diving ghosts, and the spaceship) overlapped. We addressed this by implementing collision checks within alien_swarm.sv, using object positions and dimensions to determine whether two objects intersected.
+
+**Testing and Integration**
+
+Considering that our project contained multiple interconnected modules, integrating everyone's work did cause some errors at first. We addressed this by developing the game in stages and testing each new layer before moving on to the next. After each development stage, we generated a bitstream, programmed the Nexys A7 board, and tested the functionality.
+
+## Final Remarks
+
+Our completed game, inspired by Galaxian, incorporates a simple shoot and avoid getting hit mechanic with ghosts and the player being able to move freely across the screen. The player gets three lives and as they play through the game, the waves get progressively more difficult. It also incorporates custom graphics and multiple sound effects through the Pmod I2S2. Our project demonstrates how selected hardware functionality from previous laboratory assignments can serve as a foundation for a much larger digital system.
 
 ## Bugs and Future Improvements
 - Sometimes several sounds play at the same time
