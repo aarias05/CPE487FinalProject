@@ -8,9 +8,9 @@ We pledge our honor that we have abided by the Stevens Honor System.
 ## Behavior Description
 Star Swarm is our own version of the 1979 arcade game Galaxian, written in SystemVerilog for the Digilent Nexys A7-100T FPGA board. The game shows up on a VGA monitor at 800×600, 60 Hz.
 
-You fly a rocket at the bottom of the screen. At the top there is a swarm of 40 ghosts (5 rows × 8 columns) that sways left and right. Every so often, a ghost breaks out of the swarm and dives at your rocket, steering toward you and dropping bombs. If a diving ghost misses, it wraps around to the top of the screen and flies back to its spot. Shoot every ghost to clear the wave. You have 3 lives, and later waves send more divers, faster, and more often.
+As the player, you move as a rocket at the bottom of the screen. At the top of the screen, there is a swarm of 40 ghosts (5 rows × 8 columns) that sway left and right. Every so often a ghost breaks out of the swarm and dives at your rocket, steering toward you and dropping bombs. If a diving ghost misses you, it wraps around to the top of the screen and flies back to its spot. If you shoot the ghost, it disappears. Shoot every ghost to clear the wave. You have 3 lives. There are nine waves in total, and each is harder than the last, with faster and more frequent divers.
 
-The ghosts have eyes that follow you. While your missile is flying, the ghosts in the swarm watch the missile; otherwise, they watch your rocket. Diving ghosts always stare at the rocket, and every ghost blinks about every 4 seconds.
+The ghosts have eyes that follow your player as you move across the screen. While one of your missiles is flying, the ghosts in the swarm watch that instead. Diving ghosts always stare at the rocket, and each ghost blinks about every 4 seconds.
 
 **Attachments needed:** a VGA monitor and VGA cable to show the game, and a Pmod I2S2 module with a speaker or headphones for sound (optional).
 
