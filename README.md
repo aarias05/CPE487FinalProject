@@ -212,7 +212,7 @@ Additionally, the enemy bomb system we created allows diving ghosts to release p
 We replaced the smaller `score_keeper` module with a more comprehensive five-state finite state machine (`game_fsm.sv`) responsible for managing the entire game. Its states include Start, Playing, Ship Hit, Wave Clear, and Game Over. We programmed the transitions between these states based on button inputs by the player, in-game collisions, remaining number of lives, and the number of surviving enemies. If the spaceship is hit by an enemy or bomb, the game transitions to the Ship Hit state and displays an explosion animation. If the player has lives remaining the game continues. Otherwise, the game transitions to Game Over. When all 40 ghosts are eliminated, the game enters the Wave Clear state before moving to the next wave. Finally, we extended the seven-segment display function through `score_display.sv` to use all eight digits of the Nexys A7 display. The display shows the player's remaining lives, current wave, and six-digit score.
 
 ## Layer 5: Sound Effects and On-Screen Messages
-We developed `sound_fx.sv` to generate four different sound effects, including a triangle wave laser sound that sweeps downward when the player fires, a fading white noise burst when a ghost is destroyed, a falling whistle that repeats while an enemy dives, and a low rumbling noise when the spaceship explodes. We programmed separate timers for each effect, allowing the sounds to play for different durations. We also incorporated an LFSR to generate the noise used in the explosion effects. The audio signals are combined and limited to a 16-bit output range,. They are transmitted through `dac_if.sv` to the Pmod I2S2 audio module. The DAC interface was adapted from Lab 5. A mute function was also implemented, controlled by switch 0 on the Nexys A7 board.
+We developed `sound_fx.sv` to generate four different sound effects, including a triangle wave laser sound that sweeps downward when the player fires, a fading white noise burst when a ghost is destroyed, a falling whistle that repeats while an enemy dives, and a low rumbling noise when the spaceship explodes. We programmed separate timers for each effect, allowing the sounds to play for different durations. We also incorporated an LFSR to generate the noise used in the explosion effects. The audio signals are combined and limited to a 16-bit output range. They are transmitted through `dac_if.sv` to the Pmod I2S2 audio module. The DAC interface was adapted from Lab 5. A mute function was also implemented, controlled by switch 0 on the Nexys A7 board.
 
 Finally, we developed `font_rom.sv` to display messages on the VGA screen. It uses a message number and character position to determine which letter to display and then retrieves the corresponding bitmap row. We included the messages "PRESS FIRE," "WAVE CLEAR," and "GAME OVER." The text is enlarged by a factor of four to make it visible on the screen, and the starting message blinks to indicate that the player can begin playing the game.
 
@@ -234,24 +234,24 @@ We drew the sprites in Piskel, a free online pixel-art editor, on a 16×12 canva
 
 **Sankalp Khira - Graphics and System Architecture**
 
-- Developed the top-level module. It manages board inputs and outputs, and generates the frame_tick signal (star_swarm.sv).
-- Developed the rendering logic responsible for determining the color of each pixel displayed on the VGA monitor (renderer.sv).
-- Created the sprite lookup table containing bitmap images for the spaceship, animated ghosts, and explosions (sprite_rom.sv).
-- Developed the character lookup table used to display messages such as "PRESS FIRE," "WAVE CLEAR," and "GAME OVER” (font_rom.sv).
-- Configured the Nexys A7 board's pin assignments and created a Tcl script to automate Vivado project setup. Also incorporated the clock wizard and vga_sync.sv from Lab 6 (star_swarm.xdc and create_project.tcl).
+- Developed the top-level module. It manages board inputs and outputs, and generates the `frame_tick` signal (`star_swarm.sv`).
+- Developed the rendering logic responsible for determining the color of each pixel displayed on the VGA monitor (`renderer.sv`).
+- Created the sprite lookup table containing bitmap images for the spaceship, animated ghosts, and explosions (`sprite_rom.sv`).
+- Developed the character lookup table used to display messages such as "PRESS FIRE," "WAVE CLEAR," and "GAME OVER” (`font_rom.sv`).
+- Configured the Nexys A7 board's pin assignments and created a Tcl script to automate Vivado project setup. Also incorporated the clock wizard and `vga_sync.sv` from Lab 6 (`star_swarm.xdc` and `create_project.tcl`).
 
 **Amy - Player Controls and Game Management**
 
-- Developed the button debouncing logic to prevent button pressing from registering as multiple inputs (btn_debounce.sv).
+- Developed the button debouncing logic to prevent button pressing from registering as multiple inputs (`btn_debounce.sv`).
 - Developed the spaceship movement and missile firing functionality, including movement restrictions and missile positioning (player.sv).
-- Developed the five-state finite state machine responsible for managing player lives, scoring, wave progression, and game over screen conditions (game_fsm.sv). Includes 5 states (Start screen ( S_ATTRACT ), Playing, Ship hit ( S_DYING ), Wave clear, Game over). Start → Playing on the centre button (3 lives, score 0, wave 1). A hit → Ship hit for 120 frames (2s long, the explosion shows for the first 48), then back to Playing with one fewer life, or Game over at the last life. All ghosts gone → Wave clear for 150 frames (2.5 s), then the next wave, up to 9. In Game over the button is ignored for 60 frames (1 s) so a held fire button doesn't restart by accident. It pulses new_wave (rebuild the swarm) and respawn (re-centre the rocket), and outputs a message for the text.
-- Extended the seven-segment display to 8 digits to show the player's lives (digit 7), current wave (digit 6), and score (digits 5 to 0) (score_display.sv).
+- Developed the five-state finite state machine responsible for managing player lives, scoring, wave progression, and game over screen conditions (`game_fsm.sv`). Includes 5 states (Start screen ( `S_ATTRACT` ), Playing, Ship hit ( `S_DYING` ), Wave clear, Game over). Start → Playing on the centre button (3 lives, score 0, wave 1). A hit → Ship hit for 120 frames (2s long, the explosion shows for the first 48), then back to Playing with one fewer life, or Game over at the last life. All ghosts gone → Wave clear for 150 frames (2.5 s), then the next wave, up to 9. In Game over the button is ignored for 60 frames (1 s) so a held fire button doesn't restart by accident. It pulses `new_wave` (rebuild the swarm) and respawn (re-centre the rocket), and outputs a message for the text.
+- Extended the seven-segment display to 8 digits to show the player's lives (digit 7), current wave (digit 6), and score (digits 5 to 0) (`score_display.sv`).
 
 **Rakshita - Enemy Behavior, Collision Detection, and Sound**
 
-- alien_swarm.sv: Developed the main enemy-control module responsible for managing all 40 ghosts, horizontal formation movement, randomly selected diving enemies, bomb generation, collision detection, and scoring events.
-- sound_fx.sv: Developed the sound-effects module responsible for generating and mixing the game's audio, including missile firing, ghost explosions, diving enemies, and spaceship explosions.
-- The dac_if.sv module from Lab 5 was incorporated to transmit the generated audio samples to the Pmod I2S2.
+- `alien_swarm.sv`: Developed the main enemy-control module responsible for managing all 40 ghosts, horizontal formation movement, randomly selected diving enemies, bomb generation, collision detection, and scoring events.
+- `sound_fx.sv`: Developed the sound-effects module responsible for generating and mixing the game's audio, including missile firing, ghost explosions, diving enemies, and spaceship explosions.
+- The `dac_if.sv` module from Lab 5 was incorporated to transmit the generated audio samples to the Pmod I2S2.
 
 ## Timeline
 
@@ -271,11 +271,11 @@ We focused on completing the main gameplay features and combining everyone's wor
 
 **Synchronizing the Entire Game**
 
-One of our main challenges was ensuring that the player movement and collision detection operated at consistent speeds. We addressed this by implementing a single 40 MHz clock and introducing frame_tick, which allows the game logic to update once per frame while maintaining consistent movement.
+One of our main challenges was ensuring that the player movement and collision detection operated at consistent speeds. We addressed this by implementing a single 40 MHz clock and introducing `frame_tick`, which allows the game logic to update once per frame while maintaining consistent movement.
 
 **Implementing Accurate Collision Detection**
 
-Another challenge was determining when different objects (player missiles, enemy bombs, diving ghosts, and the spaceship) overlapped. We addressed this by implementing collision checks within alien_swarm.sv, using object positions and dimensions to determine whether two objects intersected.
+Another challenge was determining when different objects (player missiles, enemy bombs, diving ghosts, and the spaceship) overlapped. We addressed this by implementing collision checks within `alien_swarm.sv`, using object positions and dimensions to determine whether two objects intersected.
 
 **Testing and Integration**
 
@@ -285,16 +285,12 @@ Considering that our project contained multiple interconnected modules, integrat
 
 Our completed game, inspired by Galaxian, incorporates a simple shoot and avoid getting hit mechanic with ghosts and the player being able to move freely across the screen. The player gets three lives and as they play through the game, the waves get progressively more difficult. It also incorporates custom graphics and multiple sound effects through the Pmod I2S2. Our project demonstrates how selected hardware functionality from previous laboratory assignments can serve as a foundation for a much larger digital system.
 
-## Bugs and Future Improvements
-- Sometimes several sounds play at the same time
-- Pressing fire while a missile is still on the screen doesn't work.
-- The score is only 24 bits (6 digits), so it starts over at 0 after 999,999.
-
-Ideas for later:
-- A high score that stays after the game ends
-- Ghosts that dive in groups, like the original Galaxian
-- Different levels
-- Improve start screen
+## Future Improvements
+Listed below are some modifications we would add, given everything we learned, to further improve upon this project
+- A high score that saves after the game ends.
+- Ghosts that dive together in groups, like the original Galaxian video game.
+- A better designed start screen and auto play option.
+- Different game modes such as an easier level where shooting is automatic.
 
 ## AI Assistance
-We used Claude to help plan how to split the work, find example projects, troubleshoot problems, convert from VHDL to SystemVerilog, and help implement some features.
+We used Claude to help plan how to split the workload, troubleshoot errors when they appeared, and write code using SystemVerilog (since we're much more familiar with other code languages).
