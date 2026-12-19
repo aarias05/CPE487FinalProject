@@ -135,17 +135,17 @@ module star_swarm (
 ```
 
 **Inputs**
-* `clk_in` - Receives the 100 MHz clock from the Nexys A7 board. This clock is passed through the clk_wiz_0 clock wizard to generate the 40 MHz clock used for the VGA display and game logic.
-* btnu, btnd, btnl, btnr - The four directional buttons control the player's rocket. BTNU and BTND move the rocket up and down, while BTNL and BTNR move it left and right.
-* btnc - The center button is used to fire missiles during gameplay. It also starts the game from the initial start screen.
-* `cpu_resetn` - The CPU RESET button resets the game and returns it to the initial start screen. This is an active-low reset input.
-* `sw_mute` (SW0): Controls the game's audio. Turning this switch on mutes the sound effects, while turning it off allows them to play.
+- `clk_in` - Receives the 100 MHz clock from the Nexys A7 board. This clock is passed through the clk_wiz_0 clock wizard to generate the 40 MHz clock used for the VGA display and game logic.
+- btnu, btnd, btnl, btnr - The four directional buttons control the player's rocket. BTNU and BTND move the rocket up and down, while BTNL and BTNR move it left and right.
+- btnc - The center button is used to fire missiles during gameplay. It also starts the game from the initial start screen.
+- `cpu_resetn` - The CPU RESET button resets the game and returns it to the initial start screen. This is an active-low reset input.
+- `sw_mute` (SW0): Controls the game's audio. Turning this switch on mutes the sound effects, while turning it off allows them to play.
 
 **Outputs**
-* VGA display (`VGA_red`, `VGA_green`, `VGA_blue`, `VGA_hsync`, `VGA_vsync`) - These signals generate the game's graphics on an external monitor. The three 4-bit color outputs determine the red, green, and blue intensity of each pixel, while the horizontal and vertical synchronization signals control the display timing. The game uses an 800 × 600 resolution at approximately 60 Hz.
-* Seven-segment display (`SEG7_anode`, `SEG7_seg`) - The eight-digit seven-segment display presents the player's remaining lives, current wave, and score. The display driver controls which digit is active through SEG7_anode and which segments illuminate through `SEG7_seg`.
-* LEDs (LED[15:0]) - The board LEDs provide additional game feedback. LEDs 15–11 indicate when the corresponding directional or center button is being pressed (U, D, L, R, and C). LEDs 2–0 represent the player's remaining lives, with one LED illuminated for each remaining life.
-* Pmod I2S2 audio (`dac_MCLK`, `dac_LRCK`, `dac_SCLK`, `dac_SDIN`) - These four signals transmit the generated sound effects to the Pmod I2S2 audio module. MCLK provides the master clock, LRCK controls the audio sample timing, SCLK provides the serial clock, and SDIN carries the digital audio data. The audio interface uses the same general connection and timing approach as Lab 5.
+- VGA display (`VGA_red`, `VGA_green`, `VGA_blue`, `VGA_hsync`, `VGA_vsync`) - These signals generate the game's graphics on an external monitor. The three 4-bit color outputs determine the red, green, and blue intensity of each pixel, while the horizontal and vertical synchronization signals control the display timing. The game uses an 800 × 600 resolution at approximately 60 Hz.
+- Seven-segment display (`SEG7_anode`, `SEG7_seg`) - The eight-digit seven-segment display presents the player's remaining lives, current wave, and score. The display driver controls which digit is active through SEG7_anode and which segments illuminate through `SEG7_seg`.
+- LEDs (LED[15:0]) - The board LEDs provide additional game feedback. LEDs 15–11 indicate when the corresponding directional or center button is being pressed (U, D, L, R, and C). LEDs 2–0 represent the player's remaining lives, with one LED illuminated for each remaining life.
+- Pmod I2S2 audio (`dac_MCLK`, `dac_LRCK`, `dac_SCLK`, `dac_SDIN`) - These four signals transmit the generated sound effects to the Pmod I2S2 audio module. MCLK provides the master clock, LRCK controls the audio sample timing, SCLK provides the serial clock, and SDIN carries the digital audio data. The audio interface uses the same general connection and timing approach as Lab 5.
 
 <p align="center">
     <img width="600" alt="board" src="https://github.com/user-attachments/assets/78fce42a-a8f9-474f-a0e7-1a37d080313b" /><br>
@@ -158,7 +158,7 @@ Our project was initially based on concepts and components from Lab 5 (Siren) an
 
 In addition to modifying star_swarm.sv, we updated star_swarm.xdc, the constraints file that connects the logical input and output ports in the SystemVerilog design to the physical pins on the Nexys A7 board. 
 
-Compared to Lab 6, we **added** these inputs: `btnu`, `btnd`, `cpu_resetn` and `sw_mute`. We **added** these outputs: the 16 LEDs and the 4 Pmod I2S2 sound pins. For example, these lines were added to `star_swarm.xdc`:
+Compared to Lab 6, we **added** these inputs: `btnu`, `btnd`, `cpu_resetn` and `sw_mute`. We **added** these outputs: the 16 LEDs and the 4 Pmod I2S2 sound pins. These lines were added to `star_swarm.xdc`:
 
 ```tcl
 set_property -dict { PACKAGE_PIN M18 IOSTANDARD LVCMOS33 } [get_ports { btnu }];
@@ -251,10 +251,11 @@ We drew the sprites in Piskel, a free online pixel-art editor, on a 16×12 canva
 - Extended the seven-segment display to 8 digits to show the player's lives (digit 7), current wave (digit 6), and score (digits 5 to 0) (`score_display.sv`).
 
 **Rakshita - Enemy Behavior, Collision Detection, and Sound**
-
-- `alien_swarm.sv`: Developed the main enemy-control module responsible for managing all 40 ghosts, horizontal formation movement, randomly selected diving enemies, bomb generation, collision detection, and scoring events.
-- `sound_fx.sv`: Developed the sound-effects module responsible for generating and mixing the game's audio, including missile firing, ghost explosions, diving enemies, and spaceship explosions.
-- The `dac_if.sv` module from Lab 5 was incorporated to transmit the generated audio samples to the Pmod I2S2.
+- Developed the main enemy-control module responsible for managing the formation and movement of all 40 ghosts, as well as their individual alive/dead states. Implemented the horizontal side-to-side movement of the ghost formation and the randomized selection of enemies that leave the formation to dive toward the player (`alien_swarm.sv`).
+- Developed the diving enemy state machines, including the peeling, diving, and returning behaviors, with movement adjustments based on the player's rocket position (`alien_swarm.sv`).
+- Added wave-based difficulty adjustments such as increasing the number of simultaneous diving enemies and their movement speed (`alien_swarm.sv`).
+- Developed collision detection between missiles, ghosts, diving enemies, bombs, and the player's rocket. Generated the corresponding hit signals, scoring events, and wave completion signal (`alien_swarm.sv`).
+- Developed the sound-effects module to generate and mix the audio effects for missile firing, ghost explosions, rocket explosions, and diving enemy sounds. Used an LFSR for noise generation and implemented audio timing and 16-bit output clipping (`sound_fx.sv`). Incorporated the dac_if.sv module from Lab 5 to transmit the generated audio samples to the Pmod I2S2 and added the SW0 mute control.
 
 ## Timeline
 
