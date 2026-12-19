@@ -182,6 +182,20 @@ Everything else is new:
 - Sound effects: laser "pew", ghost explosion, diving whistle and rocket explosion rumble
 - Rocket movement in 4 directions (Pong's bat only moved left and right)
 
+### Sprites
+
+We drew the sprites in Piskel, a free online pixel-art editor, on a 16×12 canvas, and then copied each row of pixels into `sprite_rom.sv`. Every sprite in the game is a 16×12 grid of on/off pixels. Each row of the grid is one 16-bit binary number (1 = pixel on, 0 = off), and the renderer draws each pixel at 2× size, so a sprite is 32×24 on screen. The colors are not stored in the sprite: `renderer.sv` picks them by row, which is how one ghost drawing becomes the gold, violet and green ghosts. The eyes are not part of the bitmap either. The renderer draws two 4×4 white eyes on top of the body with a 2×2 pupil that moves toward the rocket (or the missile), and swaps them for a thin line to blink.
+
+<p align="center">
+    <img width="600" alt="SpriteSheet" src="images/sprites/sprite_sheet.svg" /><br>
+    <b>Figure 7. </b>All of the sprites in the game: the three ghost colors with their two animation frames, the eyes looking left, right and down, the blink, the rocket, and the explosion.
+</p>
+
+<p align="center">
+    <img width="400" alt="GhostEyes" src="images/sprites/ghost_eyes.gif" /><br>
+    <b>Figure 8. </b>The ghost's eyes moving. The pupil can be in 3 positions across and 3 up and down, and every ghost blinks about every 4 seconds.
+</p>
+
 ## Individual Contributions
 
 **Sankalp Khira - Graphics and System Architecture**
