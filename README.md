@@ -8,7 +8,7 @@ We pledge our honor that we have abided by the Stevens Honor System.
 ## Behavior Description
 Star Swarm is our own version of the 1979 arcade game Galaxian, written in SystemVerilog for the Digilent Nexys A7-100T FPGA board. The game shows up on a VGA monitor at 800×600, 60 Hz.
 
-As the player, you move as a rocket at the bottom of the screen. At the top of the screen, there is a swarm of 40 ghosts (5 rows × 8 columns) that sway left and right. Every so often a ghost breaks out of the swarm and dives at your rocket, steering toward you and dropping bombs. If a diving ghost misses you, it wraps around to the top of the screen and flies back to its spot. If you shoot the ghost, it disappears. Shoot every ghost to clear the wave. You have 3 lives. There are nine waves in total, and each is harder than the last, with faster and more frequent divers.
+As the player, you move as a rocket at the bottom of the screen. At the top of the screen, there is a swarm of 40 ghosts (5 rows × 8 columns) that sway left and right. Every so often a ghost breaks out of the swarm and dives at your rocket, steering toward you and dropping bombs. If a diving ghost misses you, it wraps around to the top of the screen and flies back to its spot. If you shoot the ghost, it disappears. Shoot every ghost to clear the wave. If you are hit you lose a life, which you have 3 of. There are nine waves in total, and each is harder than the last, with faster and more frequent divers.
 
 The ghosts have eyes that follow your player as you move across the screen. While one of your missiles is flying, the ghosts in the swarm watch that instead. Diving ghosts always stare at the rocket, and each ghost blinks about every 4 seconds.
 
@@ -16,7 +16,7 @@ The ghosts have eyes that follow your player as you move across the screen. Whil
 
 <p align="center">
     <img width="600" alt="Full Game" src="https://github.com/user-attachments/assets/e759369e-1a6a-4e9d-b312-cc647c63765f" /><br>
-    <b>Figure 1. </b>The game running: a ghost exploding, one diving, a missile in the air, and the rocket at the bottom.
+    <b>Figure 1. </b>Displays the game when running. One ghost explodes, one is diving, a missile is in the air, and the rocket remains at the bottom.
 </p>
 
 ### Game State Machine
@@ -27,23 +27,24 @@ The game is run by a finite state machine in `game_fsm.sv` with 5 states:
     <b>Figure 2. </b>Game state machine.
 </p>
 
+- **Start screen** (`S_ATTRACT`) displays the PRESS FIRE message while waiting for the player to press the center button. Once pressed, a new game begins with 3 lives, a score of 0, and the first wave.
+- **Playing** (`S_PLAYING`) represents the main gameplay state. The player can move the rocket and fire missiles while the ghosts move in formation, dive toward the player, and drop bombs. The game remains in this state until the player is hit or all ghosts in the current wave are eliminated.
+- **Ship hit** (`S_DYING`) is entered when the player's rocket collides with a diving ghost or bomb. The rocket explosion is displayed, and the game pauses briefly before checking the remaining lives. If the player still has lives remaining, the game returns to the Playing state. Otherwise, it transitions to Game Over.
+- **Wave clear** is entered when all 40 ghosts in the current wave have been eliminated. A WAVE CLEAR message appears briefly before the next wave begins. The wave counter increases, and a new full ghost formation is created. The game supports progression through a maximum of 9 waves.
+- **Game over** (`S_GAME_OVER`) is entered when the player loses their final life. The GAME OVER message is displayed, and the game waits for the player to press the center button to restart with 3 lives, a score of 0, and wave 1.
 
-- **Start screen** (`S_ATTRACT`): shows `PRESS FIRE`. Pressing the center button starts a game with 3 lives, score 0 and wave 1.
-- **Playing** (`S_PLAYING`): the normal game. The rocket can move and shoot, and the ghosts can dive.
-- **Ship hit** (`S_DYING`): the rocket explodes. After a short delay, the game goes back to Playing if you have lives left, or to Game over if that was your last life.
-- **Wave clear** (`S_WAVE_CLEAR`): shows `WAVE CLEAR` when every ghost is gone. After a short delay, a new full swarm appears and the wave number goes up (up to wave 9).
-- **Game over** (`S_GAME_OVER`): shows `GAME OVER`. After a short wait, pressing the center button starts a new game.
+State Transitions - The state machine responds to player inputs and game play events. Pressing the center button moves the game from the Start Screen to Playing. During game play a collision with a ghost or bomb triggers the Ship Hit state, while eliminating every ghost triggers Wave Clear. After the explosion delay, the game either returns to Playing if lives remain or enters Game Over if no lives are left. Wave Clear returns to Playing after the next wave is initialized. Game Over remains active until the player presses the center button to begin a new game.
 
 Pressing CPU RESET goes back to the start screen at any time.
 
 <p align="center">
     <img width="600" alt="StartScreen" src="https://github.com/user-attachments/assets/56e33f68-70fc-4905-94b8-112a95dd829d" /><br>
-    <b>Figure 3a. </b>The start screen. "PRESS FIRE" blinks until you press the center button to start.
+    <b>Figure 3a. </b>The start screen. "PRESS FIRE" blinks until you press the center button to start the game.
 </p>
 
 <p align="center">
     <img width="600" alt="GameOver" src="https://github.com/user-attachments/assets/66d7fa0c-eee1-46c8-8b93-5ab7e76b016c" /><br>
-    <b>Figure 3b. </b>The game over screen, shown after you lose all 3 lives.
+    <b>Figure 3b. </b>The game over screen. Shown after you lose all 3 lives.
 </p>
 
 
@@ -152,7 +153,7 @@ module star_swarm (
     <b>Figure 6. </b>The 7-segment display after a game over: lives 0, wave 1, score 300.
 </p>
 
-*Port and Constraint Modifications*
+# Port and Constraint Modifications #
 
 Our project was initially based on concepts and components from Lab 5 (Siren) and Lab 6 (Pong). We modified and expanded the top level module ports to support the additional controls and features required by Star Swarm. Compared with the Lab 6 VGA setup, we added the btnu, btnd, cpu_resetn, and sw_mute inputs. We also added the 16-bit LED output and four Pmod I2S2 audio outputs to provide button feedback, display remaining lives, and generate the sound effects.
 
@@ -225,12 +226,12 @@ We drew the sprites in Piskel, a free online pixel-art editor, on a 16×12 canva
 
 <p align="center">
     <img width="600" alt="SpriteSheet" src="images/sprites/sprite_sheet.svg" /><br>
-    <b>Figure 7. </b>All of the sprites in the game: the three ghost colors with their two animation frames, the eyes looking left, right and down, the blink, the rocket, and the explosion.
+    <b>Figure 7. </b>All of the sprites in the game (ghosts, rocket, and explosion). Ghost can be one of three different colors. Shown above with their different animation frames (the eyes looking left, right, down, or blinking).
 </p>
 
 <p align="center">
     <img width="400" alt="GhostEyes" src="images/sprites/ghost_eyes.gif" /><br>
-    <b>Figure 8. </b>The ghost's eyes moving. The pupil can be in 3 positions across and 3 up and down, and every ghost blinks about every 4 seconds.
+    <b>Figure 8. </b>The ghost's eyes moving. The pupil can be in 3 positions across and 3 positions up or down. Each ghost blinks about every 4 seconds.
 </p>
 
 ## Individual Contributions
@@ -287,7 +288,7 @@ Considering that our project contained multiple interconnected modules, integrat
 
 ## Final Remarks
 
-Our completed game, inspired by Galaxian, incorporates a simple shoot and avoid getting hit mechanic with ghosts and the player being able to move freely across the screen. The player gets three lives and as they play through the game, the waves get progressively more difficult. It also incorporates custom graphics and multiple sound effects through the Pmod I2S2. Our project demonstrates how selected hardware functionality from previous laboratory assignments can serve as a foundation for a much larger digital system.
+Our completed game, inspired by Galaxian, incorporates a simple shoot and avoid getting hit mechanic with ghosts and the player being able to move freely across the screen. The player gets three lives and as they play through the game, the waves get progressively more difficult. It also incorporates custom graphics and multiple sound effects through the Pmod I2S2. Our project demonstrates how selected hardware functions that we've learned from previous lab assignments were able to serve as the foundation for a much larger digital system.
 
 ## Future Improvements
 Listed below are some modifications we would add, given everything we learned, to further improve upon this project
@@ -297,4 +298,4 @@ Listed below are some modifications we would add, given everything we learned, t
 - Different game modes such as an easier level where shooting is automatic.
 
 ## AI Assistance
-We used Claude to help plan how to split the workload, troubleshoot errors when they appeared, and write code using SystemVerilog (since we're much more familiar with other code languages).
+We used Claude to help plan how to split the workload, troubleshoot errors when they appeared, and assist with converting a few code lines (very minimal) into SystemVerilog (since are group is much more familiar with traditional programming languages like C++).
