@@ -167,12 +167,54 @@ set_property -dict { PACKAGE_PIN C17 IOSTANDARD LVCMOS33 } [get_ports { dac_MCLK
 
 ## Modifications to Existing Lab Code
 Our project was developed primarily using original code written by our group. We did not incorporate any complete game implementations or external code from third party online sources. Instead, we used selected components from Lab 5 (Siren) and Lab 6 (Pong), as a foundation.
-The components we reused or adapted included:
-Lab 6 – Pong: We incorporated the clock wizard and vga_sync.sv to establish VGA timing and generate the pixel coordinates required for the display. We retained the original VGA synchronization functionality but developed an entirely new rendering system to display the game's graphics and moving objects.
-Lab 5 – Siren: We included the audio timing approach and dac_if.sv to communicate with the Pmod I2S2 audio module. We used these components for developing our own sound effects rather than retaining the original siren functionality.
-Seven-Segment Display: We used the seven-segment display driver concept from Labs 5 and 6 and extended it through score_display.sv to display the player's remaining lives, current wave, and six-digit score across all eight digits.
+The components we reused or adapted included
 
-## Original Code Development
+- Lab 6 - Pong: We incorporated the clock wizard and `vga_sync.sv` to establish VGA timing and generate the pixel coordinates required for the display. We retained the original VGA synchronization functionality but developed an entirely new rendering system to display the game's graphics and moving objects.
+
+- Lab 5 - Siren: We included the audio timing approach and `dac_if.sv` to communicate with the Pmod I2S2 audio module. We used these components for developing our own sound effects rather than retaining the original siren functionality.
+
+- Seven-Segment Display: We used the seven-segment display driver concept from Labs 5 and 6 and extended it through `score_display.sv` to display the player's remaining lives, current wave, and six-digit score across all eight digits.
+
+## Original Code Development | Five Layers
+We built the game in 5 layers, testing each on the board before adding the next. That way 
+something always worked, and a bug was always in the newest layer.
+
+## Layer 1: Moving Background and Player Controls
+We started off by incorporating the clock wizard and `vga_sync.sv` from Lab 6 to establish VGA synchronization. We then created our own renderer.sv module to work out what colors should be displayed at each pixel. We programmed a scrolling and twinkling starfield background for the game. Each pixel's position is processed through a hash calculation to determine whether it should display a star. We also used the frame counter `frame_cnt` to make the stars slowly move downward by subtracting the frame count from their vertical positions.
+
+Next, we developed `btn_debounce.sv` and player.sv to implement the player's controls. The button debouncing module synchronizes the physical button inputs using two flip-flops and requires each input to remain stable for around 13 milliseconds before registering a press. This prevents button pressing fluctuations from causing unintended repeated inputs.
+
+Within player.sv, we programmed the spaceship's movement in four directions and restricted it to a designated area near the bottom of the screen. The spaceship moves four pixels per frame horizontally and three pixels per frame vertically. We also implemented the missile firing function where players can shoot one missile at a time at 12 pixels per frame using the center button.
+
+In Lab 6, the original Pong game updated its game logic using `v_sync`. We modified this approach by keeping the entire design on one 40 MHz clock and generating a one clock pulse called `frame_tick` at the beginning of each frame. All game objects update only when this signal is high. This provides consistent movement speeds while avoiding potential clock-domain synchronization problems caused by using multiple clocks.
+
+## Layer 2: Ghost Formation and Custom Graphics
+We created the enemy formation at the top of the screen with 40 ghosts arranged in five rows and eight columns. The formation is controlled by `alien_swarm.sv`, which maintains the positions and alive status of individual enemies. The ghosts move horizontally together, shifting one pixel per frame between x-coordinates 32 and 288. When the formation reaches either boundary, its direction reverses. This does not include ghosts currently moving away from the cluster to attack the player.
+
+To manage the enemies efficiently, we divided the formation into cells of 64 × 32 pixels. Using the pixel's position relative to the formation's upper-left corner, we programmed coordinate calculations that determine which row and column contain a particular pixel. This allows the system to identify each ghost without requiring separate collision checks against all 40 of them.
+
+`Sprite_rom.sv`, contains the bitmap data for the spaceship, ghosts, and explosions. Each sprite is represented by a 16 × 12 bitmap, where a value of 1 represents a visible pixel and a value of 0 represents a transparent pixel. We programmed the rendering logic to enlarge the sprites by a factor of two when displaying them on the screen. The ghost sprites contain two animation frames, alternating every 16 frames, with their arms positioned differently to simulate movement.
+
+Initially, we implemented generic alien graphics, but later changed the designs into ghosts. We programmed the ghosts' eyes to follow the player's missile when one is active, and follow the spaceship when no missiles are fired. Their pupils can move between different horizontal and vertical positions depending on the location of their target. We also implemented blinking animations, with individual ghosts blinking at slightly different times so that the entire formation does not blink simultaneously.
+
+## Layer 3: Missile Firing, Collision Detection, and Scoring
+We programmed the collision detection logic to determine whether the tip of the player's missile overlaps a moving ghost. We calculated the missile's position relative to the enemy formation at the top of the screen, and used its coordinate bits to identify the corresponding row and column. If the missile is within a ghost's 32 × 24 pixel area and that ghost is still alive, a collision is registered. When a collision occurs, the ghost is removed from the formation. An explosion animation also occurs after the ghost disappears. We also developed the logic to prevent destroyed ghosts from being hit more than once and boosting player points inaccurately.
+
+A `score_keeper` module was made to manage the score and wave count. We programmed different point values depending on the enemy's position within the beginning formation. The ghosts in the top row are worth 60 points, the ghosts in the second row are worth 50, and the remaining teal ghosts are worth 30 points. We also developed the initial function for displaying the score through the Nexys A7's seven-segment display. The score is stored using binary-coded decimal (BCD), where each four bit group represents an individual decimal digit. We implemented digit by digit addition, including the addition of 6 when a digit exceeds 9, to maintain valid BCD values.
+
+## Layer 4: Game State Management of Moving Parts and Board Data
+Within `alien_swarm.sv`, we programmed three available diving enemy slots, each controlled by its own state machine. These state machines manage the movement of ghosts as they do one of three actions. These actions are leaving the top formation (Peel), diving toward the spaceship (Dive), or returning to the formation if they both fail to hit the player and have not been hit themselves (Return). While the ghosts remain in the formation they are considered in the state Free.
+
+We implemented a 16-bit linear feedback shift register (LFSR) to generate somewhat random selections for which ghosts leave the formation and when they begin diving. A randomly selected ghost first moves upward and outward during the Peel state for around 20 frames. It then enters the Dive state, moving down toward the spaceship at around 3-5 pixels per frame. Its horizontal movement adjusts toward the player's position every four frames. If it misses the spaceship, it enters the Return state and moves toward its original formation position.
+
+Additionally, the enemy bomb system we created allows diving ghosts to release projectiles at the player while descending. They travel downward at five pixels per frame and up to four bombs can be active simultaneously. A diving enemy can release a bomb while between vertical positions 150 and 400, with a 24 frame delay between bomb drops. Before Wave 3, a maximum of two enemies can dive simultaneously. At Wave 3 and after, three enemies may dive. Diving speed also increases at Waves 3 and 6, while the time between enemy attacks decreases as the wave number increases. We then expanded collision detection within `alien_swarm.sv` to account for the new enemy behaviors. The module checks collisions between player missiles and diving enemies, player missiles and the remaining formation, diving enemies and the spaceship, and enemy bombs and the spaceship. It generates signals such as `missile_hit`, `kill_pulse`, `kill_points`, `ship_hit`, and `wave_clear` to communicate these events to the other game modules. 
+
+We replaced the smaller `score_keeper` module with a more comprehensive five-state finite state machine (`game_fsm.sv`) responsible for managing the entire game. Its states include Start, Playing, Ship Hit, Wave Clear, and Game Over. We programmed the transitions between these states based on button inputs by the player, in-game collisions, remaining number of lives, and the number of surviving enemies. If the spaceship is hit by an enemy or bomb, the game transitions to the Ship Hit state and displays an explosion animation. If the player has lives remaining the game continues. Otherwise, the game transitions to Game Over. When all 40 ghosts are eliminated, the game enters the Wave Clear state before moving to the next wave. Finally, we extended the seven-segment display function through `score_display.sv` to use all eight digits of the Nexys A7 display. The display shows the player's remaining lives, current wave, and six-digit score.
+
+## Layer 5: Sound Effects and On-Screen Messages
+We developed `sound_fx.sv` to generate four different sound effects, including a triangle wave laser sound that sweeps downward when the player fires, a fading white noise burst when a ghost is destroyed, a falling whistle that repeats while an enemy dives, and a low rumbling noise when the spaceship explodes. We programmed separate timers for each effect, allowing the sounds to play for different durations. We also incorporated an LFSR to generate the noise used in the explosion effects. The audio signals are combined and limited to a 16-bit output range,. They are transmitted through `dac_if.sv` to the Pmod I2S2 audio module. The DAC interface was adapted from Lab 5. A mute function was also implemented, controlled by switch 0 on the Nexys A7 board.
+
+Finally, we developed `font_rom.sv` to display messages on the VGA screen. It uses a message number and character position to determine which letter to display and then retrieves the corresponding bitmap row. We included the messages "PRESS FIRE," "WAVE CLEAR," and "GAME OVER." The text is enlarged by a factor of four to make it visible on the screen, and the starting message blinks to indicate that the player can begin playing the game.
 
 ### Sprites
 
